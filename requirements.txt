@@ -1,0 +1,5 @@
+# Python packages for the voice process. Install the Unitree SDK separately.
+vosk==0.3.45
+srt==3.5.3
+websocket-client>=1.8,<2
+Pillow>=9.0.1
