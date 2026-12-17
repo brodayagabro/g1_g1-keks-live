@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>g1_voice_dialog</name>
+  <version>0.1.0</version>
+  <description>Streaming Keks voice dialogue and ROS 2 interfaces to CV and MainLogic.</description>
+  <maintainer email="unitree@localhost.localdomain">G1 voice maintainers</maintainer>
+  <license>Unspecified</license>
+  <buildtool_depend>ament_python</buildtool_depend>
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>rcl_interfaces</exec_depend>
+  <exec_depend>action_msgs</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>g1_voice_dialog_interfaces</exec_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>ros2launch</exec_depend>
+  <exec_depend>python3-pil</exec_depend>
+  <exec_depend>python3-websocket</exec_depend>
+  <exec_depend>alsa-utils</exec_depend>
+  <exec_depend>ffmpeg</exec_depend>
+  <test_depend>python3-pytest</test_depend>
+  <export><build_type>ament_python</build_type></export>
+</package>

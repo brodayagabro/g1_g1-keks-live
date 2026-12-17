@@ -1,0 +1,5 @@
+# ROS 2 Humble, Unitree SDK2, ALSA, FFmpeg and libspeexdsp.so.1 are system dependencies.
+vosk==0.3.45
+srt==3.5.3
+websocket-client==1.9.0
+Pillow>=9.0.1

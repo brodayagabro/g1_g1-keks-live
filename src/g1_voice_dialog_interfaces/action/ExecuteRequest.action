@@ -1,0 +1,19 @@
+# One high-level request. MainLogic alone controls execution and coordination.
+string WAVE_HAND=wave_hand
+string START_TRACKING=start_tracking
+string STOP_TRACKING=stop_tracking
+string session_id
+string command
+# Only for WAVE_HAND. greeting is incidental, requested is explicit.
+string intent
+# Only for START_TRACKING. Empty means the speaker provided no label.
+string target_name
+---
+# An accepted goal is not proof of completion.
+string status
+string reason
+bool settled
+bool turn_ready
+---
+# A short milestone to relay to the active speaker. No telemetry streaming.
+string text

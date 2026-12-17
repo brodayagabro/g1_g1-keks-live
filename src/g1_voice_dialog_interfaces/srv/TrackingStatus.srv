@@ -1,0 +1,7 @@
+# Point-in-time query. Must not start a search or change the current target.
+string session_id
+---
+string status
+string reason
+bool visible
+bool turn_ready

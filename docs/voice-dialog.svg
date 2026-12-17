@@ -1,0 +1,165 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1220" height="1530" viewBox="0 0 1220 1530" role="img" aria-labelledby="title description" xml:lang="ru">
+<title id="title">VoiceDialog для Unitree G1. Интерфейсы ROS 2 и голосовой цикл</title>
+<desc id="description">VoiceDialog принимает из CV два потока CompressedImage. Через DialogEvent, DialogNotice, ExecuteRequest и TrackingStatus нода взаимодействует с MainLogic. Внутри работают Vosk и клиент голосового сеанса. GPT Live делегирует вызовы Luna. Пунктиром показаны внешние исполнители за пределами стенда.</desc>
+<rect width="1220" height="1530" fill="#FCFBFA"/>
+<rect id="node" x="22" y="69" width="590" height="1439" rx="21" fill="#FFFCFD" stroke="#CAACBA" stroke-width="1.8"/>
+<rect id="frames" x="42" y="158" width="550" height="124" rx="15" fill="#FDF1F5" stroke="#D6CBD0" stroke-width="1.5"/>
+<rect id="cv" x="894" y="107" width="304" height="175" rx="18" fill="#FCF3F6" stroke="#D6CBD0" stroke-width="1.5"/>
+<rect id="events" x="42" y="298" width="550" height="82" rx="15" fill="#FDF1F5" stroke="#D6CBD0" stroke-width="1.5"/>
+<rect id="notices" x="42" y="396" width="550" height="82" rx="15" fill="#FDF1F5" stroke="#D6CBD0" stroke-width="1.5"/>
+<rect id="actions" x="42" y="494" width="550" height="120" rx="15" fill="#FDF1F5" stroke="#D6CBD0" stroke-width="1.5"/>
+<rect id="status" x="42" y="630" width="550" height="104" rx="15" fill="#FDF1F5" stroke="#D6CBD0" stroke-width="1.5"/>
+<rect id="main" x="894" y="298" width="304" height="436" rx="18" fill="#FCF3F6" stroke="#D6CBD0" stroke-width="1.5"/>
+<rect id="workers" x="894" y="829" width="304" height="103" rx="18" fill="#FCF3F6" stroke="#D6CBD0" stroke-width="1.5"/>
+<rect id="core" x="42" y="759" width="550" height="729" rx="18" fill="#FFF8FA" stroke="#D9BDCA" stroke-width="1.6"/>
+<rect id="input" x="84" y="851" width="466" height="123" rx="15" fill="#FDF1F5" stroke="#D6CBD0" stroke-width="1.5"/>
+<rect id="mic" x="894" y="957" width="304" height="80" rx="18" fill="#FCF3F6" stroke="#D6CBD0" stroke-width="1.5"/>
+<rect id="dialog" x="84" y="1000" width="466" height="129" rx="15" fill="#FDF1F5" stroke="#D6CBD0" stroke-width="1.5"/>
+<rect id="tools" x="84" y="1155" width="466" height="137" rx="15" fill="#FDF1F5" stroke="#D6CBD0" stroke-width="1.5"/>
+<rect id="closing" x="84" y="1318" width="466" height="148" rx="15" fill="#FDF1F5" stroke="#D6CBD0" stroke-width="1.5"/>
+<rect id="api" x="894" y="1061" width="304" height="299" rx="18" fill="#FCF3F6" stroke="#D6CBD0" stroke-width="1.5"/>
+<rect id="speaker" x="894" y="1392" width="304" height="96" rx="18" fill="#FCF3F6" stroke="#D6CBD0" stroke-width="1.5"/>
+<path d="M915 190H1177" fill="none" stroke="#D6CBD0" stroke-width="1.25"/>
+<path d="M914 389H1178" fill="none" stroke="#D6CBD0" stroke-width="1.25"/>
+<path d="M914 481H1178" fill="none" stroke="#D6CBD0" stroke-width="1.25"/>
+<path d="M914 614H1178" fill="none" stroke="#D6CBD0" stroke-width="1.25"/>
+<path d="M317 47 L317 69" stroke="#8B8589" stroke-width="1.7" fill="none" stroke-linecap="round"/>
+<path d="M894 213 L592 213" stroke="#8B8589" stroke-width="1.7" fill="none" stroke-linecap="round"/>
+<path d="M602 219 L592 213 602 207" fill="none" stroke="#8B8589" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M894 262 L592 262" stroke="#8B8589" stroke-width="1.7" fill="none" stroke-linecap="round"/>
+<path d="M602 268 L592 262 602 256" fill="none" stroke="#8B8589" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M592 339 L894 339" stroke="#8B8589" stroke-width="1.7" fill="none" stroke-linecap="round"/>
+<path d="M884 333 L894 339 884 345" fill="none" stroke="#8B8589" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M894 437 L592 437" stroke="#8B8589" stroke-width="1.7" fill="none" stroke-linecap="round"/>
+<path d="M602 443 L592 437 602 431" fill="none" stroke="#8B8589" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M592 522 L894 522" stroke="#8B8589" stroke-width="1.7" fill="none" stroke-linecap="round"/>
+<path d="M884 516 L894 522 884 528" fill="none" stroke="#8B8589" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M894 584 L592 584" stroke="#8B8589" stroke-width="1.7" fill="none" stroke-linecap="round"/>
+<path d="M602 590 L592 584 602 578" fill="none" stroke="#8B8589" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M592 657 L894 657" stroke="#8B8589" stroke-width="1.7" fill="none" stroke-linecap="round"/>
+<path d="M884 651 L894 657 884 663" fill="none" stroke="#8B8589" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M894 708 L592 708" stroke="#8B8589" stroke-width="1.7" fill="none" stroke-linecap="round"/>
+<path d="M602 714 L592 708 602 702" fill="none" stroke="#8B8589" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M970 734 L970 829" stroke="#8B8589" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-dasharray="6 5"/>
+<path d="M976 819 L970 829 964 819" fill="none" stroke="#8B8589" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1120 829 L1120 734" stroke="#8B8589" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-dasharray="6 5"/>
+<path d="M1114 744 L1120 734 1126 744" fill="none" stroke="#8B8589" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M894 998 L873 998 Q864 998 864 989 L864 946 Q864 937 855 937 L550 937" stroke="#8B8589" stroke-width="1.7" fill="none" stroke-linecap="round"/>
+<path d="M560 943 L550 937 560 931" fill="none" stroke="#8B8589" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M317 974 L317 1000" stroke="#8B8589" stroke-width="1.7" fill="none" stroke-linecap="round"/>
+<path d="M323 990 L317 1000 311 990" fill="none" stroke="#8B8589" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M285 1129 L285 1155" stroke="#8B8589" stroke-width="1.7" fill="none" stroke-linecap="round"/>
+<path d="M291 1145 L285 1155 279 1145" fill="none" stroke="#8B8589" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M349 1155 L349 1129" stroke="#8B8589" stroke-width="1.7" fill="none" stroke-linecap="round"/>
+<path d="M343 1139 L349 1129 355 1139" fill="none" stroke="#8B8589" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M84 1065 L76.85 1065 Q71 1065 71 1070.85 L71 1348.15 Q71 1354 76.85 1354 L84 1354" stroke="#8B8589" stroke-width="1.7" fill="none" stroke-linecap="round"/>
+<path d="M74 1348 L84 1354 74 1360" fill="none" stroke="#8B8589" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M84 1436 L64 1436 Q55 1436 55 1427 L55 928 Q55 919 64 919 L84 919" stroke="#8B8589" stroke-width="1.7" fill="none" stroke-linecap="round"/>
+<path d="M74 913 L84 919 74 925" fill="none" stroke="#8B8589" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M971 1138 L971 1266" stroke="#8B8589" stroke-width="1.7" fill="none" stroke-linecap="round"/>
+<path d="M977 1256 L971 1266 965 1256" fill="none" stroke="#8B8589" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1120 1266 L1120 1138" stroke="#8B8589" stroke-width="1.7" fill="none" stroke-linecap="round"/>
+<path d="M1114 1148 L1120 1138 1126 1148" fill="none" stroke="#8B8589" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M550 1075 L620.6 1075 Q626 1075 626 1080.4 L626 1081.6 Q626 1087 631.4 1087 L894 1087" stroke="#8B8589" stroke-width="1.7" fill="none" stroke-linecap="round"/>
+<path d="M884 1081 L894 1087 884 1093" fill="none" stroke="#8B8589" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M894 1162 L635 1162 Q626 1162 626 1153 L626 1118 Q626 1109 617 1109 L550 1109" stroke="#8B8589" stroke-width="1.7" fill="none" stroke-linecap="round"/>
+<path d="M560 1115 L550 1109 560 1103" fill="none" stroke="#8B8589" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M592 1440 L894 1440" stroke="#8B8589" stroke-width="1.7" fill="none" stroke-linecap="round"/>
+<path d="M884 1434 L894 1440 884 1446" fill="none" stroke="#8B8589" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<rect id="front" x="664.5" y="194" width="177" height="38" rx="16" fill="#FFFDFC" stroke="#6C9CD9" stroke-width="1.6"/>
+<rect id="down" x="664.5" y="243" width="177" height="38" rx="16" fill="#FFFDFC" stroke="#6C9CD9" stroke-width="1.6"/>
+<rect id="lifecycle" x="652.5" y="311" width="201" height="56" rx="16" fill="#FFFDFC" stroke="#6C9CD9" stroke-width="1.6"/>
+<rect id="notice" x="638" y="409" width="230" height="56" rx="16" fill="#FFFDFC" stroke="#6C9CD9" stroke-width="1.6"/>
+<rect id="command" x="640.5" y="503" width="225" height="38" rx="16" fill="#FFFDFC" stroke="#6C9CD9" stroke-width="1.6"/>
+<rect id="answer" x="653.5" y="556" width="199" height="56" rx="16" fill="#FFFDFC" stroke="#6C9CD9" stroke-width="1.6"/>
+<rect id="query" x="650.5" y="638" width="205" height="38" rx="16" fill="#FFFDFC" stroke="#6C9CD9" stroke-width="1.6"/>
+<rect id="resp" x="648.5" y="689" width="209" height="38" rx="16" fill="#FFFDFC" stroke="#6C9CD9" stroke-width="1.6"/>
+<rect id="job" x="908" y="762" width="124" height="38" rx="16" fill="#FFFDFC" stroke="#6C9CD9" stroke-width="1.6"/>
+<rect id="result" x="1055.5" y="762" width="129" height="38" rx="16" fill="#FFFDFC" stroke="#6C9CD9" stroke-width="1.6"/>
+<rect id="speech" x="653" y="918" width="200" height="38" rx="16" fill="#FFFDFC" stroke="#6C9CD9" stroke-width="1.6"/>
+<rect id="order" x="902.5" y="1183" width="137" height="38" rx="16" fill="#FFFDFC" stroke="#6C9CD9" stroke-width="1.6"/>
+<rect id="report" x="1063" y="1183" width="114" height="38" rx="16" fill="#FFFDFC" stroke="#6C9CD9" stroke-width="1.6"/>
+<rect id="request" x="643.5" y="1059" width="231" height="56" rx="16" fill="#FFFDFC" stroke="#6C9CD9" stroke-width="1.6"/>
+<rect id="reply" x="643.5" y="1134" width="231" height="56" rx="16" fill="#FFFDFC" stroke="#6C9CD9" stroke-width="1.6"/>
+<rect id="play" x="639" y="1412" width="228" height="56" rx="16" fill="#FFFDFC" stroke="#6C9CD9" stroke-width="1.6"/>
+<text x="317" y="36.04" font-family="Arial, Helvetica, sans-serif" font-size="24" fill="#AF3967" text-anchor="middle" font-weight="bold">ROS 2 · Humble</text>
+<text x="317" y="112.72" font-family="Arial, Helvetica, sans-serif" font-size="29" fill="#AF3967" text-anchor="middle" font-weight="bold">VoiceDialogNode (rclpy)</text>
+<text x="317" y="140.37" font-family="Arial, Helvetica, sans-serif" font-size="19" fill="#805266" text-anchor="middle" font-weight="normal">voice_dialog  ·  один процесс Python</text>
+<text x="317" y="191.37" font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#AF3967" text-anchor="middle" font-weight="bold">Subscribers  ·  CompressedImage</text>
+<text x="317" y="220.70" font-family="Arial, Helvetica, sans-serif" font-size="20" fill="#653B50" text-anchor="middle" font-weight="normal">cv/front/image_raw/compressed</text>
+<text x="317" y="267.70" font-family="Arial, Helvetica, sans-serif" font-size="20" fill="#653B50" text-anchor="middle" font-weight="normal">cv/down/image_raw/compressed</text>
+<text x="1046" y="145.71" font-family="Arial, Helvetica, sans-serif" font-size="26" fill="#AF3967" text-anchor="middle" font-weight="bold">CV</text>
+<text x="1046" y="175.37" font-family="Arial, Helvetica, sans-serif" font-size="19" fill="#653B50" text-anchor="middle" font-weight="normal">Два цветных потока</text>
+<text x="1046" y="220.37" font-family="Arial, Helvetica, sans-serif" font-size="19" fill="#653B50" text-anchor="middle" font-weight="bold">WebCamera · вперёд</text>
+<text x="1046" y="267.37" font-family="Arial, Helvetica, sans-serif" font-size="19" fill="#653B50" text-anchor="middle" font-weight="bold">RealSense · вниз</text>
+<text x="753" y="219.03" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#9D4168" text-anchor="middle" font-weight="bold">Кадр и время</text>
+<text x="753" y="268.03" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#9D4168" text-anchor="middle" font-weight="bold">Кадр и время</text>
+<text x="317" y="331.37" font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#AF3967" text-anchor="middle" font-weight="bold">Publisher  ·  DialogEvent</text>
+<text x="317" y="361.70" font-family="Arial, Helvetica, sans-serif" font-size="20" fill="#653B50" text-anchor="middle" font-weight="normal">voice_dialog/events</text>
+<text x="317" y="429.37" font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#AF3967" text-anchor="middle" font-weight="bold">Subscriber  ·  DialogNotice</text>
+<text x="317" y="459.70" font-family="Arial, Helvetica, sans-serif" font-size="20" fill="#653B50" text-anchor="middle" font-weight="normal">main_logic/dialog_notice</text>
+<text x="317" y="528.37" font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#AF3967" text-anchor="middle" font-weight="bold">ActionClient  ·  ExecuteRequest</text>
+<text x="317" y="560.70" font-family="Arial, Helvetica, sans-serif" font-size="20" fill="#653B50" text-anchor="middle" font-weight="normal">main_logic/execute</text>
+<text x="317" y="593.37" font-family="Arial, Helvetica, sans-serif" font-size="19" fill="#653B50" text-anchor="middle" font-weight="normal">wave_hand  ·  start_tracking  ·  stop_tracking</text>
+<text x="317" y="663.37" font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#AF3967" text-anchor="middle" font-weight="bold">Service Client  ·  TrackingStatus</text>
+<text x="317" y="694.70" font-family="Arial, Helvetica, sans-serif" font-size="20" fill="#653B50" text-anchor="middle" font-weight="normal">main_logic/tracking_status</text>
+<text x="317" y="721.03" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#653B50" text-anchor="middle" font-weight="normal">tracking_status()</text>
+<text x="1046" y="342.71" font-family="Arial, Helvetica, sans-serif" font-size="26" fill="#AF3967" text-anchor="middle" font-weight="bold">MainLogic</text>
+<text x="1046" y="375.37" font-family="Arial, Helvetica, sans-serif" font-size="19" fill="#653B50" text-anchor="middle" font-weight="normal">Привязка по session_id</text>
+<text x="1046" y="430.70" font-family="Arial, Helvetica, sans-serif" font-size="20" fill="#653B50" text-anchor="middle" font-weight="bold">Уведомления</text>
+<text x="1046" y="457.37" font-family="Arial, Helvetica, sans-serif" font-size="19" fill="#653B50" text-anchor="middle" font-weight="normal">по текущему сеансу</text>
+<text x="1046" y="525.70" font-family="Arial, Helvetica, sans-serif" font-size="20" fill="#653B50" text-anchor="middle" font-weight="bold">Сервер действий</text>
+<text x="1046" y="558.20" font-family="Arial, Helvetica, sans-serif" font-size="18.5" fill="#653B50" text-anchor="middle" font-weight="normal">Взмах, запуск и остановка</text>
+<text x="1046" y="585.20" font-family="Arial, Helvetica, sans-serif" font-size="18.5" fill="#653B50" text-anchor="middle" font-weight="normal">сопровождения</text>
+<text x="1046" y="657.70" font-family="Arial, Helvetica, sans-serif" font-size="20" fill="#653B50" text-anchor="middle" font-weight="bold">Сервис состояния</text>
+<text x="1046" y="686.37" font-family="Arial, Helvetica, sans-serif" font-size="19" fill="#653B50" text-anchor="middle" font-weight="normal">Видимость цели</text>
+<text x="1046" y="712.37" font-family="Arial, Helvetica, sans-serif" font-size="19" fill="#653B50" text-anchor="middle" font-weight="normal">и готовность к повороту</text>
+<text x="753" y="334.28" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#9D4168" text-anchor="middle" font-weight="bold">Начало, ошибка</text>
+<text x="753" y="355.78" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#9D4168" text-anchor="middle" font-weight="bold">и конец диалога</text>
+<text x="753" y="432.28" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#9D4168" text-anchor="middle" font-weight="bold">Текст уведомления</text>
+<text x="753" y="453.78" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#9D4168" text-anchor="middle" font-weight="bold">и event_id</text>
+<text x="753" y="528.03" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#9D4168" text-anchor="middle" font-weight="bold">Команда или отмена</text>
+<text x="753" y="579.28" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#9D4168" text-anchor="middle" font-weight="bold">Обратная связь</text>
+<text x="753" y="600.78" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#9D4168" text-anchor="middle" font-weight="bold">и результат</text>
+<text x="753" y="663.03" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#9D4168" text-anchor="middle" font-weight="bold">Запрос состояния</text>
+<text x="753" y="714.03" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#9D4168" text-anchor="middle" font-weight="bold">Ответ о слежении</text>
+<text x="1046" y="864.03" font-family="Arial, Helvetica, sans-serif" font-size="21" fill="#AF3967" text-anchor="middle" font-weight="bold">Ноды-исполнители</text>
+<text x="1046" y="893.20" font-family="Arial, Helvetica, sans-serif" font-size="18.5" fill="#653B50" text-anchor="middle" font-weight="normal">ArmControl · взмах</text>
+<text x="1046" y="917.20" font-family="Arial, Helvetica, sans-serif" font-size="18.5" fill="#653B50" text-anchor="middle" font-weight="normal">LocoTracker · повороты</text>
+<text x="970" y="786.70" font-family="Arial, Helvetica, sans-serif" font-size="17" fill="#9D4168" text-anchor="middle" font-weight="bold">Команда</text>
+<text x="1120" y="786.70" font-family="Arial, Helvetica, sans-serif" font-size="17" fill="#9D4168" text-anchor="middle" font-weight="bold">Результат</text>
+<text x="317" y="804.04" font-family="Arial, Helvetica, sans-serif" font-size="27" fill="#AF3967" text-anchor="middle" font-weight="bold">VoiceDialog</text>
+<text x="317" y="833.37" font-family="Arial, Helvetica, sans-serif" font-size="19" fill="#805266" text-anchor="middle" font-weight="normal">Голосовой цикл в отдельном потоке</text>
+<text x="317" y="885.03" font-family="Arial, Helvetica, sans-serif" font-size="21" fill="#AF3967" text-anchor="middle" font-weight="bold">Обработка звука и активация</text>
+<text x="317" y="915.03" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#653B50" text-anchor="middle" font-weight="normal">Фильтры Jieli · PCM16, 16 кГц</text>
+<text x="317" y="948.37" font-family="Arial, Helvetica, sans-serif" font-size="19" fill="#653B50" text-anchor="middle" font-weight="normal">Vosk слышит «Кекс» и запускает сеанс</text>
+<text x="1046" y="989.03" font-family="Arial, Helvetica, sans-serif" font-size="21" fill="#AF3967" text-anchor="middle" font-weight="bold">Микрофон G1</text>
+<text x="1046" y="1019.37" font-family="Arial, Helvetica, sans-serif" font-size="19" fill="#653B50" text-anchor="middle" font-weight="normal">Jieli · ALSA · 48 кГц</text>
+<text x="753" y="943.03" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#9D4168" text-anchor="middle" font-weight="bold">Речь собеседника</text>
+<text x="317" y="1035.04" font-family="Arial, Helvetica, sans-serif" font-size="21" fill="#AF3967" text-anchor="middle" font-weight="bold">Управление диалогом · GPT Live</text>
+<text x="317" y="1067.37" font-family="Arial, Helvetica, sans-serif" font-size="19" fill="#653B50" text-anchor="middle" font-weight="normal">«Да, я вас слушаю» · поток реплик</text>
+<text x="317" y="1099.20" font-family="Arial, Helvetica, sans-serif" font-size="18.5" fill="#653B50" text-anchor="middle" font-weight="normal">Подавление эха · WebSocket через прокси</text>
+<text x="317" y="1189.04" font-family="Arial, Helvetica, sans-serif" font-size="21" fill="#AF3967" text-anchor="middle" font-weight="bold">Обработка вызовов Luna</text>
+<text x="317" y="1220.20" font-family="Arial, Helvetica, sans-serif" font-size="18.5" fill="#653B50" text-anchor="middle" font-weight="normal">Проверка функции, аргументов и call_id</text>
+<text x="317" y="1252.20" font-family="Arial, Helvetica, sans-serif" font-size="18.5" fill="#653B50" text-anchor="middle" font-weight="normal">inspect_scene() берёт свежие кадры CV</text>
+<text x="317" y="1276.20" font-family="Arial, Helvetica, sans-serif" font-size="18.5" fill="#653B50" text-anchor="middle" font-weight="normal">Запросы действий идут в MainLogic</text>
+<text x="317" y="1352.04" font-family="Arial, Helvetica, sans-serif" font-size="21" fill="#AF3967" text-anchor="middle" font-weight="bold">Завершение диалога</text>
+<text x="317" y="1382.37" font-family="Arial, Helvetica, sans-serif" font-size="19" fill="#653B50" text-anchor="middle" font-weight="normal">end_dialog() или 60 секунд тишины</text>
+<text x="317" y="1413.20" font-family="Arial, Helvetica, sans-serif" font-size="18.5" fill="#653B50" text-anchor="middle" font-weight="normal">Отмена целей · закрытие WebSocket</text>
+<text x="317" y="1443.20" font-family="Arial, Helvetica, sans-serif" font-size="18.5" fill="#653B50" text-anchor="middle" font-weight="normal">«Заканчиваем диалог» · возврат к Vosk</text>
+<text x="1046" y="1098.70" font-family="Arial, Helvetica, sans-serif" font-size="23" fill="#AF3967" text-anchor="middle" font-weight="bold">GPT Live</text>
+<text x="1046" y="1126.03" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#653B50" text-anchor="middle" font-weight="normal">Беседа и выбор действия</text>
+<text x="971" y="1207.69" font-family="Arial, Helvetica, sans-serif" font-size="17" fill="#9D4168" text-anchor="middle" font-weight="bold">Поручение</text>
+<text x="1120" y="1207.69" font-family="Arial, Helvetica, sans-serif" font-size="17" fill="#9D4168" text-anchor="middle" font-weight="bold">Ответ</text>
+<text x="1046" y="1301.70" font-family="Arial, Helvetica, sans-serif" font-size="23" fill="#AF3967" text-anchor="middle" font-weight="bold">Luna</text>
+<text x="1046" y="1330.03" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#653B50" text-anchor="middle" font-weight="normal">Вызов функции</text>
+<text x="1046" y="1353.03" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#653B50" text-anchor="middle" font-weight="normal">и анализ изображений</text>
+<text x="759" y="1082.28" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#9D4168" text-anchor="middle" font-weight="bold">Речь, результаты</text>
+<text x="759" y="1103.78" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#9D4168" text-anchor="middle" font-weight="bold">и снимки по запросу</text>
+<text x="759" y="1157.28" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#9D4168" text-anchor="middle" font-weight="bold">Голосовой ответ</text>
+<text x="759" y="1178.78" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#9D4168" text-anchor="middle" font-weight="bold">и вызовы функций</text>
+<text x="1046" y="1432.37" font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#AF3967" text-anchor="middle" font-weight="bold">Динамики G1</text>
+<text x="1046" y="1463.37" font-family="Arial, Helvetica, sans-serif" font-size="19" fill="#653B50" text-anchor="middle" font-weight="normal">AudioClient · eth0</text>
+<text x="753" y="1435.28" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#9D4168" text-anchor="middle" font-weight="bold">Речь Кекса</text>
+<text x="753" y="1456.78" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#9D4168" text-anchor="middle" font-weight="bold">и локальные реплики</text>
+</svg>
