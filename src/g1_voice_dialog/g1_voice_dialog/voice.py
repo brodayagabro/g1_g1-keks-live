@@ -199,14 +199,20 @@ class Conversation:
         return reason
 
 
-def serve(open_dialog, shutdown, settings, model, audio, mic):
+def serve(open_dialog, shutdown, settings, model, audio, mic, presentation=None):
     ack = load_prompt_audio("ack.wav")
     goodbye = load_prompt_audio("goodbye.wav")
     threshold = calibrate(mic, shutdown)
     while not shutdown.is_set():
         mic.clear()
-        if not wait_wake(model, mic, threshold, shutdown) or shutdown.is_set():
+        woke = wait_wake(model, mic, threshold, shutdown, presentation)
+        if shutdown.is_set():
             break
+        if not woke:
+            if presentation is None:
+                break
+            presentation.serve(settings, audio, shutdown)
+            continue
         session = open_dialog()
         try:
             reason = Conversation(session, settings, shutdown).run(audio, mic, ack)
@@ -219,7 +225,7 @@ def serve(open_dialog, shutdown, settings, model, audio, mic):
             session.finish("error", code)
 
 
-def run_voice(open_dialog, shutdown):
+def run_voice(open_dialog, shutdown, *, presentation=None):
     import vosk
 
     settings = load_settings()
@@ -229,4 +235,4 @@ def run_voice(open_dialog, shutdown):
         raise ValueError("В словаре Vosk отсутствует «кекс»")
     audio = open_speaker()
     with Microphone() as mic:
-        serve(open_dialog, shutdown, settings, model, audio, mic)
+        serve(open_dialog, shutdown, settings, model, audio, mic, presentation)

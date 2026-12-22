@@ -126,6 +126,7 @@ class Bench:
         self.stop = threading.Event()
         self.mic = FakeMic()
         self.sockets = []
+        self.presentation = None
         self.played = []
         self.standby = 0
         self.now = 100.0
@@ -157,7 +158,7 @@ class Bench:
     def worker(self, open_dialog, stop):
         settings = {"G1_PROXY_ADDR": "localhost:1", "G1_PROXY_USER": "test",
                     "G1_PROXY_PASSWORD": "test", "OPENAI_API_KEY": "test"}
-        voice.serve(open_dialog, stop, settings, object(), self.speaker, self.mic)
+        voice.serve(open_dialog, stop, settings, object(), self.speaker, self.mic, self.presentation)
 
     def activate(self):
         count = len(self.sockets)
@@ -229,13 +230,15 @@ class Peers(Node):
 
 
 @contextmanager
-def graph(monkeypatch, with_logic=True, timeout=5.0):
+def graph(monkeypatch, with_logic=True, timeout=5.0, presentation=False):
     rclpy.init()
     namespace = "bench_" + uuid4().hex
     node = VoiceDialog(namespace=namespace,
-                       parameter_overrides=[Parameter("action_timeout_s", value=timeout)])
+                       parameter_overrides=[Parameter("action_timeout_s", value=timeout),
+                                            Parameter("enable_presentation", value=presentation)])
     peers = Peers(namespace, with_logic)
     bench = Bench(monkeypatch)
+    bench.presentation = node.presentation
     executor = MultiThreadedExecutor(num_threads=3)
     executor.add_node(peers)
     with ThreadPoolExecutor(max_workers=2) as pool:

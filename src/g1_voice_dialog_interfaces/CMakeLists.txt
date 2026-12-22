@@ -10,6 +10,7 @@ rosidl_generate_interfaces(${PROJECT_NAME}
   "msg/DialogNotice.msg"
   "action/ExecuteRequest.action"
   "srv/TrackingStatus.srv"
+  "srv/PresentationCommand.srv"
   DEPENDENCIES builtin_interfaces
 )
 ament_export_dependencies(rosidl_default_runtime)

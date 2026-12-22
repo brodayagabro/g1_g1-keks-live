@@ -29,6 +29,10 @@ class VoiceDialog(Node):
         self.mailbox = SimpleQueue()
         self.wakeup = self.create_guard_condition(self.drain)
         self.events = self.create_publisher(DialogEvent, "voice_dialog/events", 10)
+        self.presentation = None
+        if self.declare_parameter("enable_presentation", False, ParameterDescriptor(read_only=True)).value:
+            from .presentation_client import PresentationClient
+            self.presentation = PresentationClient(self)
         max_age = self._seconds("image_max_age_s", 1.0, "Maximum age of a stamped CV frame in seconds")
         self.scene = Scene(max_age)
         qos = QoSProfile(depth=1, reliability=ReliabilityPolicy.BEST_EFFORT,
@@ -74,6 +78,8 @@ class VoiceDialog(Node):
 
     def _begin(self, session):
         self.current = session
+        if self.presentation:
+            self.presentation.reject_busy()
         self._emit(session, DialogEvent.STARTED)
 
     def request(self, session, name, args, response):
@@ -100,7 +106,9 @@ class VoiceDialog(Node):
         self.logic.actions.destroy()
 
 
-def spin(node, shutdown, worker=run_voice):
+def spin(node, shutdown, worker=None):
+    if worker is None:
+        worker = partial(run_voice, presentation=node.presentation)
     executor = SingleThreadedExecutor(context=node.context)
     executor.add_node(node)
     try:
@@ -111,6 +119,8 @@ def spin(node, shutdown, worker=run_voice):
                     executor.spin_once(timeout_sec=0.1)
             finally:
                 shutdown.set()
+                if node.presentation:
+                    node.presentation.cancel()
             voice.result()
     finally:
         node.close()

@@ -1,0 +1,15 @@
+/build/
+/install/
+/log/
+/mock/build/
+/mock/install/
+/mock/log/
+.venv/
+.cache/
+.deps/
+.env
+__pycache__/
+.pytest_cache/
+*.egg-info/
+*.pyc
+/local/

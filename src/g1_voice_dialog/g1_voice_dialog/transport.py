@@ -51,7 +51,8 @@ def wait_event(ws, kind, timeout=15):
     raise TimeoutError(f"Нет ответа {kind}")
 
 
-def connect_live(host, port, auth, api_key, instructions=LIVE_PROMPT, history=None, stop=None):
+def connect_live(host, port, auth, api_key, instructions=LIVE_PROMPT, history=None, stop=None,
+                 *, presentation=False):
     """Return a started, authenticated Live socket. Caller owns its lifetime."""
     if not host or not port or not api_key or '\r' in api_key or '\n' in api_key:
         raise ValueError("Нужны адрес и порт прокси и действительный ключ API")
@@ -67,8 +68,10 @@ def connect_live(host, port, auth, api_key, instructions=LIVE_PROMPT, history=No
         session = {
             "model": MODEL,
             "audio": {"format": {"type": "audio/pcm", "rate": 16000}, "output": {"voice": VOICE}},
-            "delegation": delegation_config(),
+            "delegation": {"type": "client"} if presentation else delegation_config(),
         }
+        if presentation:
+            session["store"] = False
         if instructions:
             session["instructions"] = instructions
         if history:
@@ -84,11 +87,12 @@ def connect_live(host, port, auth, api_key, instructions=LIVE_PROMPT, history=No
         raise
 
 
-def open_live(settings, history, stop=None):
+def open_live(settings, history, stop=None, *, narration_prompt=None):
     proxy = urlsplit("//" + settings["G1_PROXY_ADDR"])
     auth = (settings["G1_PROXY_USER"], settings["G1_PROXY_PASSWORD"])
     return connect_live(proxy.hostname, proxy.port, auth, settings["OPENAI_API_KEY"].strip(),
-                        history=list(history), stop=stop)
+                         history=list(history), stop=stop, instructions=narration_prompt or LIVE_PROMPT,
+                         presentation=narration_prompt is not None)
 
 
 def close_live(ws):

@@ -19,5 +19,8 @@ setup(
     maintainer_email="unitree@localhost.localdomain",
     description="Keks streaming voice dialogue on Unitree G1.",
     license="Unspecified",
-    entry_points={"console_scripts": ["voice_dialog = g1_voice_dialog.node:main"]},
+    entry_points={"console_scripts": [
+        "voice_dialog = g1_voice_dialog.node:main",
+        "presentation_node = g1_voice_dialog.presentation_node:main",
+    ]},
 )

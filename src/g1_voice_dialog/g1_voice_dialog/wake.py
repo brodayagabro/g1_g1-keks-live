@@ -83,7 +83,7 @@ def matches_phrase(rec, utterance, phrase):
     return candidate and score >= 0.60
 
 
-def wait_wake(model, mic, threshold, shutdown):
+def wait_wake(model, mic, threshold, shutdown, presentation=None):
     rec = phrase_recognizer(model, "кекс")
     vad = UtteranceVAD(threshold=threshold, pre_roll_ms=300, min_speech_ms=60,
                        silence_ms=450, max_seconds=3)
@@ -91,6 +91,8 @@ def wait_wake(model, mic, threshold, shutdown):
     peak = 0
     next_report = time.monotonic() + 15
     while not shutdown.is_set():
+        if presentation is not None and presentation.pending.is_set():
+            return False
         pcm = mic.read()
         if pcm is None:
             continue
