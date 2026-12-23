@@ -1,15 +1,28 @@
+# ROS 2 / colcon workspaces
 /build/
 /install/
 /log/
 /mock/build/
 /mock/install/
 /mock/log/
+
+# Local Python environments, dependencies and generated files
 .venv/
-.cache/
 .deps/
-.env
+.cache/
 __pycache__/
 .pytest_cache/
 *.egg-info/
 *.pyc
+*.log
+
+# Private profiles and proxy settings
+.env
+.env.*
+!.env.example
+xray.json
+
+# Local decks and Office lock files
 /local/
+~$*.pptx
+.~lock.*#
