@@ -31,6 +31,8 @@ class PresentationNode(Node):
         self.slides, self.frames = render(path)
         self.index = 0
         self.state = "idle"
+        self.show_id = secrets.token_hex(8)
+        self.sequence = 0
         self.keyboard = sys.stdin if sys.stdin and sys.stdin.isatty() else None
         qos = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
         self.status = self.create_publisher(String, "~/status", qos)
@@ -49,6 +51,7 @@ class PresentationNode(Node):
 
     def snapshot(self):
         return dict(state=self.state, slide=self.index + 1, total=len(self.slides),
+                    show_id=self.show_id, sequence=self.sequence,
                     revision=self.revision, cue=self.cue, ready=self.ready,
                     preview=self.preview, content=self.slides[self.index])
 
@@ -57,6 +60,7 @@ class PresentationNode(Node):
         self.last_publish = time.monotonic()
 
     def refresh(self, *, new_slide=False):
+        self.sequence += 1
         if new_slide:
             self.cue = secrets.token_hex(8)  # Kept across pause/resume, unlike revision.
         self.revision = secrets.token_hex(8)
@@ -134,10 +138,20 @@ class PresentationNode(Node):
             if revision != self.revision or self.preview:
                 response.message = "Показ изменился"
                 return response
+        selection = cmd.startswith("select ")
+        if selection:
+            fields = cmd.split()
+            if (self.preview or self.state not in ("paused", "finished")
+                    or len(fields) != 3 or fields[1] != self.revision):
+                response.message = "Показ изменился"
+                return response
+            cmd = "goto " + fields[2]
         new_slide = False
         if cmd == "start" and self.state != "running":
+            self.show_id = secrets.token_hex(8)
             self.state, self.index, new_slide = "running", 0, True
         elif cmd == "stop":
+            self.show_id = secrets.token_hex(8)
             self.state, self.index, new_slide = "idle", 0, True
         elif cmd == "pause" and self.state == "running":
             self.state = "paused"
@@ -159,7 +173,8 @@ class PresentationNode(Node):
             response.message = "Недопустимая команда для текущего состояния"
             return response
         self.refresh(new_slide=new_slide)
-        response.success, response.message = True, "ok"
+        response.success = True
+        response.message = json.dumps(self.snapshot(), ensure_ascii=False) if selection else "ok"
         return response
 
     def get_context(self, request, response):
@@ -171,7 +186,8 @@ class PresentationNode(Node):
         if not self.preview and self.state in ("paused", "finished"):
             response.success = True
             response.message = json.dumps(dict(state=self.state, slide=self.index + 1,
-                                               revision=self.revision, slides=self.slides),
+                                               revision=self.revision, slides=self.slides,
+                                               show_id=self.show_id, sequence=self.sequence),
                                           ensure_ascii=False)
         return response
 

@@ -81,7 +81,7 @@ def exchange(ws, history, incoming, output, stop, speech, tools):
 
 
 class Conversation:
-    def __init__(self, session, settings, shutdown, question=None):
+    def __init__(self, session, settings, shutdown, question=None, presentation=None):
         self.session = session
         self.settings = settings
         self.shutdown = shutdown
@@ -91,8 +91,7 @@ class Conversation:
         self.online = threading.Event()
         self.speech = threading.Event()
         self.errors = []
-        self.question = question
-        self.tools = LiveTools(session, can_resume=bool(question and question.paused))
+        self.tools = LiveTools(session, question=question, presentation=presentation)
 
     def network(self):
         history = deque(maxlen=32)
@@ -102,7 +101,8 @@ class Conversation:
             while not self.stop.is_set():
                 ws = None
                 try:
-                    ws = open_live(self.settings, history, self.stop, question=self.question)
+                    self.tools.refresh_slide()
+                    ws = open_live(self.settings, history, self.stop, question=self.tools.question)
                     if self.stop.is_set():
                         return
                     connected = True
@@ -219,11 +219,11 @@ def serve(open_dialog, shutdown, settings, model, audio, mic, presentation=None)
             break
         session = open_dialog()
         try:
-            dialog = Conversation(session, settings, shutdown, question)
+            dialog = Conversation(session, settings, shutdown, question, presentation)
             reason = dialog.run(audio, mic, ack)
             if not shutdown.is_set():
                 if dialog.tools.resume_requested:
-                    presentation.resume(question)
+                    presentation.resume(dialog.tools.question)
                 elif reason in ("silence", "end_dialog"):
                     play_ack(audio, goodbye)
         except Exception as exc:

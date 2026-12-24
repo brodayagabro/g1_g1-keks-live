@@ -26,7 +26,8 @@ SLIDES = [
 @contextmanager
 def show(monkeypatch, *, enabled=True, preview=False, interactive=True):
     monkeypatch.setattr(narration, "QUIET_SECONDS", 0.06)
-    monkeypatch.setattr(presentation_node, "render", lambda path: (SLIDES, [b"png-1", b"png-2"]))
+    frames = [f"png-{n + 1}".encode() for n in range(len(SLIDES))]
+    monkeypatch.setattr(presentation_node, "render", lambda path: (SLIDES, frames))
     with graph(monkeypatch, presentation=enabled, interactive=interactive) as (node, peers, bench):
         screen = presentation_node.PresentationNode(namespace=node.get_namespace(), parameter_overrides=[
             Parameter("port", value=0), Parameter("preview", value=preview)])
@@ -293,11 +294,22 @@ def test_interrupted_question_cannot_resume_after_manual_navigation(monkeypatch)
         until(lambda: bench.sockets and paragraphs(bench.sockets[0]))
         dialog = interrupt(bench)
         assert api.screen.state == "paused"
+        # A previously issued request must not jump to the operator's new slide.
+        dialog.inject("session.input_transcript.delta", delta="Продолжай презентацию.")
+        dialog.inject("session.delegation.created", delegation={"target": "responses", "id": "late"})
+        assert dialog.result(dialog.delegate("tracking_status"))["visible"]
         assert api.call("next")["slide"] == 2
-        request_resume(dialog)
-        until(lambda: bench.standby == 2)
+        until(lambda: dialog.events("session.instructions.append"))
+        call = dict(type="function_call", call_id="old", name="resume_presentation", arguments="{}")
+        dialog.inject("response.event", delegation_id="late", event={
+            "type": "response.completed", "response": {"id": "late", "output": [call]}})
+        assert dialog.result("old")["status"] == "slide_changed"
         assert api.screen.state == "paused" and api.screen.index == 1
         assert len(bench.sockets) == 2
+        # A fresh request in the same conversation refers to the displayed slide.
+        request_resume(dialog)
+        until(lambda: api.screen.state == "running")
+        assert api.screen.index == 1
 
 
 def test_manual_pause_qa_and_farewell_leave_slide_paused(monkeypatch):

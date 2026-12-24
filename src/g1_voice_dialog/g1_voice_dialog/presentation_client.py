@@ -46,6 +46,7 @@ class PresentationClient:
     def __init__(self, node, interactive):
         self.node = node
         self.interactive = interactive
+        self.latest = None
         if interactive:
             self.commands = node.create_client(PresentationCommand, "presentation/command")
             self.deck = node.create_client(Trigger, "presentation/get_deck")
@@ -85,6 +86,8 @@ class PresentationClient:
             page = json.loads(msg.data)
             if not isinstance(page, dict):
                 return
+            # Published snapshots are replaced atomically, never mutated in place.
+            self.latest = page
             if page.get("preview") or page.get("state") != "running":
                 self.cancel()
                 return
@@ -151,6 +154,13 @@ class PresentationClient:
                 return Question.from_deck(raw)
             except (TypeError, ValueError, KeyError, IndexError):
                 print("[PRESENTATION] Не удалось получить материалы. Обычный диалог.")
+        return None
+
+    def select(self, revision, number):
+        # The network thread polls this future instead of blocking microphone traffic.
+        if self.commands.service_is_ready():
+            cmd = PresentationCommand.Request(command=f"select {revision} {number}")
+            return self.commands.call_async(cmd)
         return None
 
     def resume(self, question):

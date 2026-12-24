@@ -69,7 +69,7 @@ def connect_live(host, port, auth, api_key, instructions=LIVE_PROMPT, history=No
             "model": MODEL,
             "audio": {"format": {"type": "audio/pcm", "rate": 16000}, "output": {"voice": VOICE}},
             "delegation": ({"type": "client"} if presentation else
-                           delegation_config(resume=bool(question and question.paused))),
+                           delegation_config(resume=bool(question), navigate=bool(question))),
         }
         if presentation or question:
             session["store"] = False
