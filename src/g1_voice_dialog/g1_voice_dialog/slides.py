@@ -1,6 +1,8 @@
 """Render one trusted deck once. The audience sees only the current frame."""
 # Adapted from neurohumanoid_ROS, soarm101-ros2. See docs/LICENSE-soarm.txt.
 
+import hashlib
+import json
 import shutil
 import subprocess
 import threading
@@ -50,6 +52,28 @@ poll();
 </script></html>"""
 
 
+def _narration(path, count):
+    """Use only the script paired with these exact slides. Never mix in old notes."""
+    script = path.with_suffix('.keks.json')
+    if not script.exists():
+        return None
+    data = json.loads(script.read_text(encoding='utf-8-sig'))
+    if not isinstance(data, dict) or data.get('sha256') != hashlib.sha256(path.read_bytes()).hexdigest():
+        raise ValueError(f'{script.name} относится к другой версии PPTX. Проверьте слайды и текст доклада.')
+    entries = data.get('slides')
+    if not isinstance(entries, list) or len(entries) != count:
+        raise ValueError(f'{script.name} должен содержать текст для каждого из {count} слайдов.')
+    result = []
+    for number, entry in enumerate(entries, 1):
+        title = entry.get('title') if isinstance(entry, dict) else None
+        parts = entry.get('paragraphs') if isinstance(entry, dict) else None
+        if not (isinstance(title, str) and title.strip() and isinstance(parts, list) and parts
+                and all(isinstance(p, str) and p.strip() for p in parts)):
+            raise ValueError(f'{script.name}, слайд {number}. Укажите заголовок и непустые абзацы.')
+        result.append(dict(title=title.strip(), notes='\n'.join(' '.join(p.split()) for p in parts)))
+    return result
+
+
 def render(path):
     if not path.is_file() or path.suffix.lower() != '.pptx':
         raise ValueError('Укажите существующий файл .pptx через параметр deck')
@@ -59,8 +83,12 @@ def render(path):
     from pptx import Presentation
     from pptx.enum.shapes import PP_PLACEHOLDER
 
+    deck = Presentation(str(path))
+    narration = _narration(path, len(deck.slides))
+    if narration is not None:
+        print(f'Текст доклада для Кекса загружен из {path.with_suffix(".keks.json").name}', flush=True)
     slides = []
-    for slide in Presentation(str(path)).slides:
+    for index, slide in enumerate(deck.slides):
         lines = [
             sh.text.strip()
             for sh in slide.shapes
@@ -68,6 +96,9 @@ def render(path):
             and sh.text.strip()
             and not (sh.is_placeholder and sh.placeholder_format.type == PP_PLACEHOLDER.SLIDE_NUMBER)
         ]
+        if narration is not None:
+            slides.append(dict(text='\n'.join(lines), **narration[index]))
+            continue
         notes = slide.notes_slide.notes_text_frame if slide.has_notes_slide else None
         script = notes.text.strip() if notes else ''
         if not (script or lines):
