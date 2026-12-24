@@ -137,7 +137,8 @@ class Bench:
             return ws
 
         def recognizer(*args):
-            self.standby += 1
+            if threading.current_thread().name != "presentation-wake":
+                self.standby += 1
             fake = Mock()
             fake.AcceptWaveform.return_value = True
             fake.Result.return_value = '{"text":"кекс","result":[{"conf":1.0}]}'
@@ -230,12 +231,13 @@ class Peers(Node):
 
 
 @contextmanager
-def graph(monkeypatch, with_logic=True, timeout=5.0, presentation=False):
+def graph(monkeypatch, with_logic=True, timeout=5.0, presentation=False, interactive=True):
     rclpy.init()
     namespace = "bench_" + uuid4().hex
     node = VoiceDialog(namespace=namespace,
                        parameter_overrides=[Parameter("action_timeout_s", value=timeout),
-                                            Parameter("enable_presentation", value=presentation)])
+                                            Parameter("enable_presentation", value=presentation),
+                                            Parameter("interactive_presentation", value=interactive)])
     peers = Peers(namespace, with_logic)
     bench = Bench(monkeypatch)
     bench.presentation = node.presentation

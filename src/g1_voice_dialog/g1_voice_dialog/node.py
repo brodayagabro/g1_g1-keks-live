@@ -32,7 +32,9 @@ class VoiceDialog(Node):
         self.presentation = None
         if self.declare_parameter("enable_presentation", False, ParameterDescriptor(read_only=True)).value:
             from .presentation_client import PresentationClient
-            self.presentation = PresentationClient(self)
+            interactive = self.declare_parameter(
+                "interactive_presentation", True, ParameterDescriptor(read_only=True)).value
+            self.presentation = PresentationClient(self, interactive)
         max_age = self._seconds("image_max_age_s", 1.0, "Maximum age of a stamped CV frame in seconds")
         self.scene = Scene(max_age)
         qos = QoSProfile(depth=1, reliability=ReliabilityPolicy.BEST_EFFORT,

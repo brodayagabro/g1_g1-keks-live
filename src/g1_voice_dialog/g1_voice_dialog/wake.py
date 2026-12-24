@@ -83,11 +83,12 @@ def matches_phrase(rec, utterance, phrase):
     return candidate and score >= 0.60
 
 
-def wait_wake(model, mic, threshold, shutdown, presentation=None):
+def wait_wake(model, mic, threshold, shutdown, presentation=None, *, monitor=None):
     rec = phrase_recognizer(model, "кекс")
     vad = UtteranceVAD(threshold=threshold, pre_roll_ms=300, min_speech_ms=60,
                        silence_ms=450, max_seconds=3)
-    print(f"[WAKE] Жду «Кекс». Микрофон {mic.device}, порог {threshold}.")
+    if monitor is None:
+        print(f"[WAKE] Жду «Кекс». Микрофон {mic.device}, порог {threshold}.")
     peak = 0
     next_report = time.monotonic() + 15
     while not shutdown.is_set():
@@ -96,12 +97,17 @@ def wait_wake(model, mic, threshold, shutdown, presentation=None):
         pcm = mic.read()
         if pcm is None:
             continue
+        if monitor is not None:
+            pcm = monitor.echo.clean(pcm)
+            if time.monotonic() < monitor.guard_until:
+                vad.reset()
+                continue
         level = audioop.rms(pcm, 2)
         peak = max(peak, level)
         utterance = vad.feed(pcm, level)
         if utterance and matches_phrase(rec, utterance, "кекс"):
             return True
-        if time.monotonic() >= next_report:
+        if monitor is None and time.monotonic() >= next_report:
             print(f"[MIC] Ожидание, пиковый RMS за 15 с: {peak}.")
             peak = 0
             next_report = time.monotonic() + 15

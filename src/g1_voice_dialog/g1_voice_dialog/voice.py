@@ -81,7 +81,7 @@ def exchange(ws, history, incoming, output, stop, speech, tools):
 
 
 class Conversation:
-    def __init__(self, session, settings, shutdown):
+    def __init__(self, session, settings, shutdown, question=None):
         self.session = session
         self.settings = settings
         self.shutdown = shutdown
@@ -91,7 +91,8 @@ class Conversation:
         self.online = threading.Event()
         self.speech = threading.Event()
         self.errors = []
-        self.tools = LiveTools(session)
+        self.question = question
+        self.tools = LiveTools(session, can_resume=bool(question and question.paused))
 
     def network(self):
         history = deque(maxlen=32)
@@ -101,7 +102,7 @@ class Conversation:
             while not self.stop.is_set():
                 ws = None
                 try:
-                    ws = open_live(self.settings, history, self.stop)
+                    ws = open_live(self.settings, history, self.stop, question=self.question)
                     if self.stop.is_set():
                         return
                     connected = True
@@ -162,7 +163,7 @@ class Conversation:
                 packet.clear()
         if self.shutdown.is_set():
             return "shutdown"
-        return "end_dialog" if self.tools.ended_by_user else "remote_closed"
+        return "end_dialog" if self.tools.ended_by_user or self.tools.resume_requested else "remote_closed"
 
     def run(self, audio, mic, ack):
         echo = EchoCanceller()
@@ -211,13 +212,20 @@ def serve(open_dialog, shutdown, settings, model, audio, mic, presentation=None)
         if not woke:
             if presentation is None:
                 break
-            presentation.serve(settings, audio, shutdown)
-            continue
+            if not presentation.serve(settings, audio, shutdown, mic, model, threshold, EchoCanceller):
+                continue
+        question = presentation.question() if presentation else None
+        if shutdown.is_set():
+            break
         session = open_dialog()
         try:
-            reason = Conversation(session, settings, shutdown).run(audio, mic, ack)
-            if reason in ("silence", "end_dialog") and not shutdown.is_set():
-                play_ack(audio, goodbye)
+            dialog = Conversation(session, settings, shutdown, question)
+            reason = dialog.run(audio, mic, ack)
+            if not shutdown.is_set():
+                if dialog.tools.resume_requested:
+                    presentation.resume(question)
+                elif reason in ("silence", "end_dialog"):
+                    play_ack(audio, goodbye)
         except Exception as exc:
             # API errors can include the server's response body. Never publish or log it.
             code = type(exc).__name__

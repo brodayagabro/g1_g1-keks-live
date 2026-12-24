@@ -37,6 +37,7 @@ class PresentationNode(Node):
         self.narrated_sub = self.create_subscription(String, "~/narrated", self.narrated, 10)
         self.create_service(PresentationCommand, "~/command", self.command)
         self.create_service(Trigger, "~/get_context", self.get_context)
+        self.create_service(Trigger, "~/get_deck", self.get_deck)
         self.create_timer(0.15, self.tick)
         self.screen = Screen((host, port))
         self.refresh(new_slide=True)
@@ -127,6 +128,12 @@ class PresentationNode(Node):
 
     def command(self, request, response):
         cmd = request.command.strip().lower()
+        # A late voice command must never affect another pause, slide or show.
+        if cmd.startswith(("resume ", "pause ")):
+            cmd, revision = cmd.split(" ", 1)
+            if revision != self.revision or self.preview:
+                response.message = "Показ изменился"
+                return response
         new_slide = False
         if cmd == "start" and self.state != "running":
             self.state, self.index, new_slide = "running", 0, True
@@ -158,6 +165,14 @@ class PresentationNode(Node):
     def get_context(self, request, response):
         response.success = True
         response.message = json.dumps(self.snapshot(), ensure_ascii=False)
+        return response
+
+    def get_deck(self, request, response):
+        if not self.preview and self.state in ("paused", "finished"):
+            response.success = True
+            response.message = json.dumps(dict(state=self.state, slide=self.index + 1,
+                                               revision=self.revision, slides=self.slides),
+                                          ensure_ascii=False)
         return response
 
     def destroy_node(self):

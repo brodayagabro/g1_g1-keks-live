@@ -29,8 +29,10 @@ def collect_call(calls, item):
 
 
 class LiveTools:
-    def __init__(self, session):
+    def __init__(self, session, *, can_resume=False):
         self.session = session
+        self.can_resume = can_resume
+        self.resume_requested = False
         self.ended_by_user = False
         self.turns = {}
         self.responses = {}
@@ -106,16 +108,19 @@ class LiveTools:
         for item in response.get("output") or ():
             collect_call(calls, item)
         new_calls = {key: call for key, call in calls.items() if call and key not in self.seen}
-        names = ", ".join(call["name"] if call["name"] in TOOL_NAMES else "unknown_function"
+        names = ", ".join(call["name"] if self._allowed(call["name"]) else "unknown_function"
                           for call in new_calls.values())
         print("[LUNA] completed, новые вызовы: %s." % (names or "нет"), flush=True)
         if new_calls:
             self.seen.update(new_calls)
             self.ready[response_id] = (delegation, new_calls)
 
+    def _allowed(self, name):
+        return name in TOOL_NAMES or (self.can_resume and name == "resume_presentation")
+
     def _submit(self, item, delegation):
         name = item["name"]
-        if name not in TOOL_NAMES:
+        if not self._allowed(name):
             return {"status": "unknown_function"}
         if delegation in self.photographed:
             return {"status": "visual_question_only"}
@@ -125,6 +130,10 @@ class LiveTools:
             return {"status": "invalid_arguments"}
         if not valid_arguments(name, args):
             return {"status": "invalid_arguments"}
+        if name == "resume_presentation":
+            if not self.transcript.text.strip():
+                return {"status": "no_user_request"}
+            return {"status": "resuming"}
         if name == "end_dialog":
             return {"status": "closing"}
         if name == "inspect_scene":
@@ -173,6 +182,9 @@ class LiveTools:
                 if item["name"] == "end_dialog" and result["status"] == "closing":
                     self.ended_by_user = True
                     stop.set()
+                if item["name"] == "resume_presentation" and result["status"] == "resuming":
+                    self.resume_requested = True
+                    stop.set()
                 output = json.dumps(result, ensure_ascii=False)
                 if images:
                     output = [{"type": "input_text", "text": output}, *images]
@@ -200,4 +212,5 @@ def valid_arguments(name, args):
         label = args["target_name"]
         return label is None or (isinstance(label, str) and label.strip() != ""
                                  and len(label) <= 100 and label.isprintable())
-    return name in {"end_dialog", "inspect_scene", "stop_tracking", "tracking_status"} and args == {}
+    return name in {"end_dialog", "inspect_scene", "stop_tracking", "tracking_status",
+                    "resume_presentation"} and args == {}
