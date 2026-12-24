@@ -11,7 +11,7 @@ from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 from uuid import uuid4
 
-from .audio import APP, PCM_PER_SEC, play_block
+from .audio import APP, PCM_PER_SEC, StreamPlayer
 from .transport import close_live, open_live
 
 INSTRUCTIONS = (
@@ -37,20 +37,15 @@ class Playback:
     def __init__(self, audio, stop, player, monitor):
         self.monitor = monitor
         self.held = deque()
-        self.audio = audio
-        self.stop = stop
+        self.speaker = StreamPlayer(audio, monitor.echo if monitor else None, stop)
         self.player = player
         self.pending = deque()
         self.stream = uuid4().hex
         self.quiet = PCM_PER_SEC
 
     def _play(self, pcm):
-        if self.stop.is_set():
+        if not self.speaker.play(self.stream, pcm):
             self.held.append(pcm)
-            return
-        if self.monitor:
-            self.monitor.echo.rendered(pcm)
-        play_block(self.audio, self.stream, pcm)
 
     def push(self, pcm):
         if not pcm:
@@ -70,7 +65,12 @@ class Playback:
     def drain(self):
         completed = False
         while self.pending and self.pending[0].done():
-            self.pending.popleft().result()
+            self.pending[0].result()
+            # Acknowledgement from the SDK can precede the end of the last block.
+            # Keep polling Live and the microphone while that block is audible.
+            if len(self.pending) == 1 and self.speaker.remaining():
+                break
+            self.pending.popleft()
             completed = True
         return completed
 
@@ -127,16 +127,18 @@ class Remainder:
         if self.finished.is_set() and not self.valid:
             return False
         stream = uuid4().hex
+        speaker = StreamPlayer(audio, monitor.echo if monitor else None, stop)
         try:
             while not stop.is_set():
                 if self.blocks:
-                    pcm = self.blocks.popleft()
-                    if monitor:
-                        monitor.echo.rendered(pcm)
-                    play_block(audio, stream, pcm)
+                    # A second interruption during the wait must preserve the next block.
+                    if not speaker.play(stream, self.blocks[0]):
+                        break
+                    self.blocks.popleft()
                 elif self.finished.wait(0.03) and not self.blocks:
                     return self.valid
         finally:
+            speaker.finish()
             audio.PlayStop(APP)
 
 
@@ -174,11 +176,12 @@ class Narration:
         try:
             ws.settimeout(5)
             pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="presentation-speaker")
+            output = Playback(audio, stop, pool, monitor)
             try:
-                output = Playback(audio, stop, pool, monitor)
                 self._exchange(ws, pages, stop, done, output)
             finally:
                 pool.shutdown(wait=True)
+                output.speaker.finish()
         finally:
             try:
                 audio.PlayStop(APP)

@@ -59,9 +59,39 @@ def load_prompt_audio(name):
         return wav.readframes(wav.getnframes())
 
 
+class StreamPlayer:
+    """One speaker thread. Count time inside PlayStream toward the block duration."""
+    def __init__(self, audio, echo, stop):
+        self.audio = audio
+        self.echo = echo
+        self.stop = stop
+        self.play_until = 0.0
+
+    def remaining(self):
+        return max(0.0, self.play_until - time.monotonic())
+
+    def play(self, stream_id, pcm):
+        if self.stop.wait(self.remaining()):
+            return False
+        if self.echo is not None:
+            self.echo.rendered(pcm)
+        # Rebase after a late packet instead of sending a burst to catch up.
+        self.play_until = time.monotonic() + len(pcm) / PCM_PER_SEC
+        code, _ = self.audio.PlayStream(APP, stream_id, pcm)
+        if code != 0:
+            raise RuntimeError(f"Динамик G1 вернул код {code}")
+        return True
+
+    def finish(self):
+        # Before PlayStop let the last submitted narration block finish (at most 80 ms).
+        remaining = self.remaining()
+        if remaining:
+            time.sleep(remaining)
+
+
 def play_live(audio, echo, output, stop, speech, errors):
     quiet = PCM_PER_SEC
-    play_until = 0.0
+    player = StreamPlayer(audio, echo, stop)
     stream_id = uuid.uuid4().hex
     try:
         while not stop.is_set():
@@ -78,13 +108,8 @@ def play_live(audio, echo, output, stop, speech, errors):
                 quiet += len(pcm)
             if quiet > PCM_PER_SEC // 2:
                 continue
-            if stop.wait(max(0, play_until - time.monotonic())):
+            if not player.play(stream_id, pcm):
                 break
-            echo.rendered(pcm)
-            play_until = time.monotonic() + len(pcm) / PCM_PER_SEC
-            code, _ = audio.PlayStream(APP, stream_id, pcm)
-            if code != 0:
-                raise RuntimeError(f"Динамик G1 вернул код {code}")
             if quiet == 0:
                 speech.set()
     except Exception as exc:
